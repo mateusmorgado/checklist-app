@@ -10,6 +10,22 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 Checklists are saved in the browser's `localStorage`.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  U([Phone or desktop]) --> APP[index.html<br/>React 18 from cdnjs<br/>no build step]
+  APP <--> LS[(localStorage<br/>checklists, settings,<br/>unfinished runs)]
+  SW[sw.js<br/>service worker] -->|offline copy| APP
+  M[manifest*.webmanifest<br/>one per design] -.install.-> U
+  APP -->|Report a bug| FS[FormSubmit<br/>email]
+  APP -.->|Quick list, parked| Q[api/quick.js<br/>Vercel function]
+  Q -.-> G[Google Gemini<br/>speech to list]
+  Q -.-> KV[(Upstash Redis<br/>3 uses per IP a day)]
+```
+
+Everything runs in the browser and is saved on the device; there is no account and no server-side data. The dashed path is the AI Quick list, which is built but switched off (`QUICK_LIST_ENABLED = false`).
+
 ## What it does
 
 - **Run:** items stack from the bottom up, checkmarks on the right. A ticked item stays where it is, dimmed with a tick, so nothing moves under the finger. Everything sits within reach of the right thumb.
