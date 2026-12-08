@@ -12,17 +12,9 @@ Checklists are saved in the browser's `localStorage`.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  U([Phone or desktop]) --> APP[index.html<br/>React 18 from cdnjs<br/>no build step]
-  APP <--> LS[(localStorage<br/>checklists, settings,<br/>unfinished runs)]
-  SW[sw.js<br/>service worker] -->|offline copy| APP
-  M[manifest*.webmanifest<br/>one per design] -.install.-> U
-  APP -->|Report a bug| FS[FormSubmit<br/>email]
-  APP -.->|Quick list, parked| Q[api/quick.js<br/>Vercel function]
-  Q -.-> G[Google Gemini<br/>speech to list]
-  Q -.-> KV[(Upstash Redis<br/>3 uses per IP a day)]
-```
+![ChecklistPro architecture](docs/architecture.webp)
+
+<sub>Deutsche Version: [docs/architecture-de.webp](docs/architecture-de.webp)</sub>
 
 Everything runs in the browser and is saved on the device; there is no account and no server-side data. The dashed path is the AI Quick list, which is built but switched off (`QUICK_LIST_ENABLED = false`).
 
