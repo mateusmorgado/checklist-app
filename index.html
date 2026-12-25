@@ -316,6 +316,8 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
   .refs-in .muted { font-size: 13px; }
   .refs-in ul { list-style: none; margin: 0; padding: 0; }
   .refs-in li { margin: 0 0 10px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .changelog h2 .muted { font-size: 13px; font-weight: 400; }
+  .changelog li { margin-bottom: 4px; color: inherit; }
   .refs-in a { color: inherit; text-decoration: underline; }
   /* Run: completion bar. It fills smoothly as items are ticked and turns green when everything is done. */
   .run-top { align-self: stretch; margin-bottom: auto; display: flex; flex-direction: column; align-items: flex-end; }
@@ -1638,8 +1640,40 @@ const SET_ICONS = {
   'set-report': 'M9 7a3 3 0 0 1 6 0M8 10h8v6a4 4 0 0 1-8 0v-6zM4 12h4M16 12h4M5.5 18.5L8 16.5M18.5 18.5L16 16.5M12 10v10',
   'set-site': 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z',
   'set-reset': 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5',
+  'set-version': 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7L12 3z',
 };
 const settingIcon = id => SET_ICONS[id] ? h0('svg', { key: 'si', className: 'ico', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, h0('path', { d: SET_ICONS[id] })) : null;
+// Version history, newest first, shown in Settings > What's new. With every release, add an entry on top: the first
+// entry is the version the app reports. Write the notes for people using the app, not for developers.
+const CHANGELOG = [
+  { v: '1.4', date: '2026-12-25', notes: [
+    'The back button or gesture goes back one screen instead of closing the app.',
+    'Each list keeps its own unfinished run, shown on its card as Continue.',
+    'Start over clears the ticks, with Undo.',
+    'Item text can be edited, and removing or deleting offers Undo.',
+    'Settings use switches and show every option at once.',
+    'This page: the version number and what changed in each version.',
+  ] },
+  { v: '1.3', date: '2026-11-12', notes: ['Settings has a Website link that opens the app\'s site.'] },
+  { v: '1.2', date: '2026-11-10', notes: [
+    'In Modern, ticked items turn green and the next item is marked NEXT.',
+    'Deleting a list needs a second tap.',
+    'Close a run halfway and Home offers to continue it for 12 hours.',
+    'Home cards show how many items and questions each list has.',
+  ] },
+  { v: '1.1', date: '2026-10-21', notes: [
+    'The screen stays on while a checklist is open.',
+    'The + button adds an item in the middle of a run.',
+  ] },
+  { v: '1.0', date: '2026-10-18', notes: [
+    'First version: make checklists and tick them off from the bottom up.',
+    'Yes/no questions before a run add the items you need.',
+    'Three designs: Minimalist, Airplane and Modern.',
+    'Attention tone and Confirmation cue, and it works offline once installed.',
+  ] },
+];
+const APP_VERSION = CHANGELOG[0].v;
+const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 // The promo website (repo checklist-app-website), opened from Settings > Website.
 const SITE_URL = 'https://checklist.morgado.tech';
 const AIRFRAME_NAMES = { airbus: 'Airbus', boeing: 'Boeing', embraer: 'Embraer' };
@@ -1724,6 +1758,7 @@ function SettingsHome({ settings, onChange, onNav, onBack }) {
           row('set-refs', 'References', '›', () => onNav('references')),
           row('set-report', 'Report a bug', '›', () => onNav('report')),
           row('set-site', 'Website', '↗', () => window.open(SITE_URL, '_blank', 'noopener')),
+          row('set-version', "What's new", 'Version ' + APP_VERSION + ' ›', () => onNav('changelog')),
           row('set-reset', 'Reset app', '›', () => onNav('reset'))))),
     h('div', { className: 'actions' }, h('button', { id: 'settings-back', onClick: onBack }, 'Back')));
 }
@@ -2209,6 +2244,20 @@ function ReferencesPage({ onBack }) {
           h('p', { className: 'muted' }, 'Checked against abstracts and publisher records, not the full texts.'))),
       h('div', { className: 'actions' },
         h('button', { id: 'refs-back', onClick: onBack }, 'Back')));
+}
+
+// Settings > What's new: the version number and what changed in each version (CHANGELOG).
+function ChangelogPage({ onBack }) {
+  return h('div', { className: 'screen edit' },
+      h('div', { className: 'refs' },
+        h('div', { className: 'refs-in changelog' },
+          h('h1', null, "What's new"),
+          h('p', { className: 'muted', id: 'app-version' }, 'You have version ' + APP_VERSION + '. It updates itself when you are online.'),
+          CHANGELOG.map(r => h('section', { key: r.v, className: 'release' },
+            h('h2', null, 'Version ' + r.v, h('span', { className: 'muted' }, ' · ' + fmtDate(r.date))),
+            h('ul', null, r.notes.map((n, i) => h('li', { key: i }, n))))))),
+      h('div', { className: 'actions' },
+        h('button', { id: 'changelog-back', onClick: onBack }, 'Back')));
 }
 
 // Manifesto: why the app exists. Opened from the link under the logo on Home.
@@ -2699,7 +2748,7 @@ function App() {
   }));
   const toSettings = () => go({ name: 'settings' });
   // The phone's back button on the screens without steps of their own; Run and Editor look after theirs.
-  const underSettings = ['settings-tone', 'settings-ai', 'report', 'reset', 'references'].includes(screen.name);
+  const underSettings = ['settings-tone', 'settings-ai', 'report', 'reset', 'references', 'changelog'].includes(screen.name);
   useBack(underSettings || ['settings', 'manifesto', 'quick', 'quick-make'].includes(screen.name), home);
   useBack(underSettings, toSettings);
 
@@ -2741,6 +2790,7 @@ function App() {
   if (screen.name === 'report') return h(ReportPage, { settings, onBack: toSettings });
   if (screen.name === 'reset') return h(ResetPage, { onResetSettings: () => { setSettings(sanitizeSettings({})); toSettings(); }, onBack: toSettings });
   if (screen.name === 'references') return h(ReferencesPage, { onBack: toSettings });
+  if (screen.name === 'changelog') return h(ChangelogPage, { onBack: toSettings });
   if (screen.name === 'manifesto') return h(ManifestoPage, { onBack: home });
   if (screen.name === 'quick') return h(QuickIntro, { onBack: home, onStart: () => go({ name: 'quick-make' }) });
   if (screen.name === 'quick-make') return h(QuickMake, { lists, voiceDefault: settings.voiceDefault, onCancel: home, onSave: addList });
